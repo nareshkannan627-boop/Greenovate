@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriTrace - Farm to Shop Tracker</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f9fafb;
+      color: #222;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #4caf50;
+      color: white;
+      text-align: center;
+      padding: 1rem 0;
+      font-size: 1.5rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    nav {
+      display: flex;
+      justify-content: center;
+      background-color: #e8f5e9;
+      border-bottom: 2px solid #c8e6c9;
+    }
+
+    nav button {
+      background: none;
+      border: none;
+      padding: 1rem 1.5rem;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #2e7d32;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    nav button:hover {
+      background-color: #a5d6a7;
+      color: #1b5e20;
+    }
+
+    nav button.active {
+      border-bottom: 3px solid #388e3c;
+      color: #1b5e20;
+    }
+
+    .tab-content {
+      display: none;
+      padding: 2rem;
+      background-color: white;
+      margin: 1.5rem auto;
+      max-width: 800px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem 1.5rem;
+    }
+
+    label {
+      font-weight: 600;
+      color: #333;
+    }
+
+    input, select, textarea {
+      padding: 0.6rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 0.95rem;
+    }
+
+    button.submit-btn {
+      grid-column: span 2;
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background-color 0.3s;
+    }
+
+    button.submit-btn:hover {
+      background-color: #388e3c;
+    }
+
+    .result-box {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background-color: #f1f8e9;
+      border-left: 4px solid #4caf50;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #2e7d32;
+      word-wrap: break-word;
+    }
+
+    .qr-box img {
+      margin-top: 1rem;
+      width: 120px;
+      height: 120px;
+    }
+
+    .trace-info {
+      line-height: 1.6;
+      background-color: #fafafa;
+      padding: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      margin-top: 1rem;
+    }
+
+    .trace-info h3 {
+      color: #388e3c;
+      border-bottom: 2px solid #a5d6a7;
+      padding-bottom: 0.5rem;
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+</head>
+<body>
+  <header>AgriTrace — Farm to Shop Tracker</header>
+
+  <nav>
+    <button class="tablink active" onclick="openTab(event, 'farmer')">Farmer Entry</button>
+    <button class="tablink" onclick="openTab(event, 'dealer')">Dealer Update</button>
+    <button class="tablink" onclick="openTab(event, 'trace')">Trace Viewer</button>
+  </nav>
+
+  <section id="farmer" class="tab-content active">
+    <h2>Farmer Entry</h2>
+    <form id="farmerForm">
+      <label>Fruit Name:</label><input type="text" id="fruitName" required />
+      <label>Date of Harvest:</label><input type="date" id="harvestDate" required />
+      <label>Location of Harvest:</label><input type="text" id="harvestLocation" required />
+      <label>Transported Date:</label><input type="date" id="transportDate" required />
+      <label>Transported To:</label><input type="text" id="transportTo" required />
+      <label>Storage Type:</label><input type="text" id="storage" required />
+      <button class="submit-btn" type="submit">Generate Batch Code</button>
+    </form>
+    <div id="farmerResult" class="result-box" style="display:none;"></div>
+    <canvas id="qrCanvas" class="qr-box"></canvas>
+  </section>
+
+  <section id="dealer" class="tab-content">
+    <h2>Dealer Update</h2>
+    <form id="dealerForm">
+      <label>Batch Code:</label><input type="text" id="dealerCode" required />
+      <label>Dealer Name:</label><input type="text" id="dealerName" required />
+      <label>Date of Transport:</label><input type="date" id="dealerDate" required />
+      <label>Destination Shop:</label><input type="text" id="dealerDest" required />
+      <label>Additional Notes:</label><textarea id="dealerNotes"></textarea>
+      <button class="submit-btn" type="submit">Update Record</button>
+    </form>
+    <div id="dealerResult" class="result-box" style="display:none;"></div>
+  </section>
+
+  <section id="trace" class="tab-content">
+    <h2>Trace Viewer</h2>
+    <input type="text" id="traceCode" placeholder="Enter Batch Code (e.g. ORG0001)" style="width:60%;padding:0.5rem;">
+    <button class="submit-btn" onclick="traceBatch()" style="width:30%;">Search</button>
+    <div id="traceResult" class="trace-info"></div>
+  </section>
+
+  <script>
+    function openTab(evt, tabName) {
+      const tabs = document.querySelectorAll('.tab-content');
+      tabs.forEach(t => t.classList.remove('active'));
+      document.getElementById(tabName).classList.add('active');
+
+      const btns = document.querySelectorAll('.tablink');
+      btns.forEach(b => b.classList.remove('active'));
+      evt.currentTarget.classList.add('active');
+    }
+
+    let batchCounter = parseInt(localStorage.getItem('batchCounter')) || 1;
+    const batches = JSON.parse(localStorage.getItem('batches')) || {};
+
+    document.getElementById('farmerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = 'ORG' + batchCounter.toString().padStart(4, '0');
+      const farmerData = {
+        fruitName: fruitName.value,
+        harvestDate: harvestDate.value,
+        harvestLocation: harvestLocation.value,
+        transportDate: transportDate.value,
+        transportTo: transportTo.value,
+        storage: storage.value,
+        code
+      };
+      batches[code] = { farmerData };
+      localStorage.setItem('batches', JSON.stringify(batches));
+      localStorage.setItem('batchCounter', ++batchCounter);
+      document.getElementById('farmerResult').innerHTML = `<strong>Batch Created:</strong> ${code}`;
+      document.getElementById('farmerResult').style.display = 'block';
+      const qr = new QRious({ element: document.getElementById('qrCanvas'), value: code, size: 120 });
+    });
+
+    document.getElementById('dealerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const code = dealerCode.value.trim();
+      if (!batches[code]) {
+        alert('No such batch code found!');
+        return;
+      }
+      const dealerData = {
+        dealerName: dealerName.value,
+        dealerDate: dealerDate.value,
+        dealerDest: dealerDest.value,
+        dealerNotes: dealerNotes.value
+      };
+      batches[code].dealerData = dealerData;
+      localStorage.setItem('batches', JSON.stringify(batches));
+      document.getElementById('dealerResult').innerHTML = `<strong>Record Updated:</strong> ${code}`;
+      document.getElementById('dealerResult').style.display = 'block';
+    });
+
+    function traceBatch() {
+      const code = traceCode.value.trim();
+      if (!batches[code]) {
+        traceResult.innerHTML = '<p style="color:red;">No data found for this code.</p>';
+        return;
+      }
+      const batch = batches[code];
+      let html = `<h3>Batch Code: ${code}</h3>`;
+      if (batch.farmerData) {
+        html += `<h4>Farmer Details</h4>
+          Fruit: ${batch.farmerData.fruitName}<br>
+          Harvest Date: ${batch.farmerData.harvestDate}<br>
+          Location: ${batch.farmerData.harvestLocation}<br>
+          Transported Date: ${batch.farmerData.transportDate}<br>
+          Transported To: ${batch.farmerData.transportTo}<br>
+          Storage: ${batch.farmerData.storage}<br>`;
+      }
+      if (batch.dealerData) {
+        html += `<h4>Dealer Details</h4>
+          Dealer Name: ${batch.dealerData.dealerName}<br>
+          Date of Transport: ${batch.dealerData.dealerDate}<br>
+          Destination: ${batch.dealerData.dealerDest}<br>
+          Notes: ${batch.dealerData.dealerNotes || '-'}<br>`;
+      }
+      traceResult.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

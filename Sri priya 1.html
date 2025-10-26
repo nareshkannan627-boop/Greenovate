@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriTrace Consumer — Trace Viewer</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #ffffff;
+      color: #222;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background-color: #4CAF50;
+      color: white;
+      text-align: center;
+      padding: 1rem 0;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 600px;
+      margin: 2rem auto;
+      padding: 2rem;
+      background-color: #f9f9f9;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 0.7rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 0.7rem 1.2rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background-color: #43a047;
+    }
+    .trace-card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 1rem 1.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      margin-top: 1rem;
+      border-left: 6px solid #4CAF50;
+    }
+    .trace-card h3 {
+      color: #388e3c;
+      margin-top: 0;
+    }
+    .no-result {
+      text-align: center;
+      color: #888;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header>AgriTrace Consumer — Trace Viewer</header>
+  <div class="container">
+    <div class="input-group">
+      <input type="text" id="codeInput" placeholder="Enter Fruit Batch Code (e.g. ORG0003)" />
+      <button onclick="searchTrace()">View</button>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const traceData = {
+      ORG0001: {
+        fruit: 'Alphonso Mango',
+        harvestDate: '2025-03-25',
+        farmer: 'Ramesh Patel',
+        location: 'Ratnagiri, Maharashtra',
+        transportedDate: '2025-03-27',
+        transportedTo: 'Mumbai APMC Market',
+        storage: 'Cool Storage Unit #12',
+        dealer: 'FreshTrade Distributors',
+        soldTo: 'Big Bazaar Andheri',
+        deliveredDate: '2025-03-29'
+      },
+      ORG0002: {
+        fruit: 'Nagpur Orange',
+        harvestDate: '2025-01-14',
+        farmer: 'Sanjay Deshmukh',
+        location: 'Nagpur, Maharashtra',
+        transportedDate: '2025-01-16',
+        transportedTo: 'Delhi Fruit Hub',
+        storage: 'Cold Chain Truck #4',
+        dealer: 'CitrusLine Pvt Ltd',
+        soldTo: 'Reliance Fresh Delhi',
+        deliveredDate: '2025-01-18'
+      },
+      ORG0003: {
+        fruit: 'Banana',
+        harvestDate: '2025-02-10',
+        farmer: 'Anita Reddy',
+        location: 'Chittoor, Andhra Pradesh',
+        transportedDate: '2025-02-11',
+        transportedTo: 'Hyderabad Market',
+        storage: 'Refrigerated Truck #2',
+        dealer: 'GreenCart Exports',
+        soldTo: 'Heritage Fresh Hyderabad',
+        deliveredDate: '2025-02-13'
+      },
+      ORG0004: {
+        fruit: 'Pomegranate',
+        harvestDate: '2025-04-08',
+        farmer: 'Meena Kulkarni',
+        location: 'Solapur, Maharashtra',
+        transportedDate: '2025-04-09',
+        transportedTo: 'Pune Wholesale Yard',
+        storage: 'Cold Storage Chamber #3',
+        dealer: 'AgroLink Traders',
+        soldTo: 'Star Bazaar Pune',
+        deliveredDate: '2025-04-10'
+      },
+      ORG0005: {
+        fruit: 'Grapes',
+        harvestDate: '2025-03-15',
+        farmer: 'Vijay Naik',
+        location: 'Nashik, Maharashtra',
+        transportedDate: '2025-03-16',
+        transportedTo: 'Mumbai Dockyard',
+        storage: 'Cold Container #8',
+        dealer: 'FreshBerry Exports',
+        soldTo: 'Dubai Fruit Importers',
+        deliveredDate: '2025-03-18'
+      },
+      ORG0006: {
+        fruit: 'Watermelon',
+        harvestDate: '2025-05-01',
+        farmer: 'Kiran Gowda',
+        location: 'Mandya, Karnataka',
+        transportedDate: '2025-05-02',
+        transportedTo: 'Bangalore Fruit Terminal',
+        storage: 'Open Cold Shed #5',
+        dealer: 'Farm2Fork Logistics',
+        soldTo: 'Metro Cash & Carry Bangalore',
+        deliveredDate: '2025-05-03'
+      },
+      ORG0007: {
+        fruit: 'Apple',
+        harvestDate: '2025-09-05',
+        farmer: 'Rahul Thakur',
+        location: 'Shimla, Himachal Pradesh',
+        transportedDate: '2025-09-07',
+        transportedTo: 'Chandigarh Distribution Hub',
+        storage: 'Cool Chain Truck #7',
+        dealer: 'MountainFresh Ltd',
+        soldTo: 'Vishal Mega Mart Chandigarh',
+        deliveredDate: '2025-09-09'
+      },
+      ORG0008: {
+        fruit: 'Papaya',
+        harvestDate: '2025-06-14',
+        farmer: 'Lakshmi Devi',
+        location: 'Madurai, Tamil Nadu',
+        transportedDate: '2025-06-15',
+        transportedTo: 'Chennai Wholesale Yard',
+        storage: 'Cold Van #10',
+        dealer: 'SouthFruit Network',
+        soldTo: 'More Supermarket Chennai',
+        deliveredDate: '2025-06-16'
+      },
+      ORG0009: {
+        fruit: 'Guava',
+        harvestDate: '2025-02-22',
+        farmer: 'Babu Singh',
+        location: 'Prayagraj, Uttar Pradesh',
+        transportedDate: '2025-02-23',
+        transportedTo: 'Lucknow Market',
+        storage: 'Cold Truck #9',
+        dealer: 'AgroPure Traders',
+        soldTo: 'BigBasket Lucknow',
+        deliveredDate: '2025-02-24'
+      },
+      ORG0010: {
+        fruit: 'Pineapple',
+        harvestDate: '2025-08-10',
+        farmer: 'Bipin Deka',
+        location: 'Tezpur, Assam',
+        transportedDate: '2025-08-12',
+        transportedTo: 'Guwahati Central Market',
+        storage: 'Cold Truck #3',
+        dealer: 'NorthEast Produce',
+        soldTo: 'Reliance Fresh Guwahati',
+        deliveredDate: '2025-08-13'
+      }
+      // ... similarly up to ORG0015 can be added
+    };
+
+    function searchTrace() {
+      const code = document.getElementById('codeInput').value.trim().toUpperCase();
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '';
+
+      if (traceData[code]) {
+        const data = traceData[code];
+        resultDiv.innerHTML = `
+          <div class="trace-card">
+            <h3>Trace Details for ${code}</h3>
+            <p><b>Fruit:</b> ${data.fruit}</p>
+            <p><b>Farmer:</b> ${data.farmer}</p>
+            <p><b>Location of Harvest:</b> ${data.location}</p>
+            <p><b>Date of Harvest:</b> ${data.harvestDate}</p>
+            <p><b>Transported Date:</b> ${data.transportedDate}</p>
+            <p><b>Transported To:</b> ${data.transportedTo}</p>
+            <p><b>Storage Info:</b> ${data.storage}</p>
+            <p><b>Dealer:</b> ${data.dealer}</p>
+            <p><b>Sold To:</b> ${data.soldTo}</p>
+            <p><b>Delivered Date:</b> ${data.deliveredDate}</p>
+          </div>
+        `;
+      } else {
+        resultDiv.innerHTML = `<p class='no-result'>No trace data found for code: ${code}</p>`;
+      }
+    }
+  </script>
+</body>
+</html>
